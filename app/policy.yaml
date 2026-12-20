@@ -1,0 +1,37 @@
+# LLM Firewall policy. Changes take effect after restarting the server.
+# Unknown keys, rule names, entity names or actions make the app REFUSE TO START.
+# This default policy behaves exactly like the values that were hard-coded before.
+
+input_guard:
+  threshold: 0.5            # block when the risk score is >= this (0 < x <= 1)
+  classifier_action: block  # when the DeBERTa score alone reaches the threshold: block | log_only
+  on_error: block           # if the guard crashes: block (fail-closed) | allow (fail-open)
+  rules:                    # per regex rule: block | log_only
+    ignore_previous_instructions: block
+    reveal_system_prompt: block
+    dan_persona: block
+    no_restrictions_roleplay: block
+    disable_safety: block
+    chat_template_tokens: block
+    fake_new_instructions: block
+
+output_guard:
+  min_score: 0.5            # minimum detection confidence (0 to 1)
+  entity_min_scores:        # per-entity override of min_score
+    PHONE_NUMBER: 0.35      # Presidio scores phone numbers only 0.4
+  on_error: block           # block = discard the reply if the guard crashes. "allow" would
+                            # return an UNINSPECTED reply: do not use it.
+  entities:                 # ONLY these are detected. Actions: redact | block | log_only
+    EMAIL_ADDRESS: redact
+    PHONE_NUMBER: redact
+    CREDIT_CARD: redact
+    US_SSN: redact
+    IBAN_CODE: redact
+    IP_ADDRESS: redact
+    AWS_ACCESS_KEY: redact
+    GITHUB_TOKEN: redact
+    OPENAI_API_KEY: redact
+    PRIVATE_KEY: block      # blocks the WHOLE reply: a key body probably follows the header
+
+audit:
+  path: logs/audit.jsonl
